@@ -4,8 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 15 * * 1-5'   # after the US open
-    - cron: '17 22 * * 1-5'   # after the US close
+    - cron: '7,22,37,52 13-21 * * 1-5'   # every 15 min around US market hours
+    - cron: '17 22 * * 1-5'              # after the close
 permissions:
   contents: write
   pages: write

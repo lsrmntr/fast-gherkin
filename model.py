@@ -3,7 +3,7 @@ from itertools import product
 
 d = 4
 cashint = 25000
-sensitivity = 5   # higher = smaller moves trigger a trade (1 = old threshold)
+sensitivity = 6   # higher = smaller moves trigger a trade (1 = old threshold)
 lag = 1      # 1 = as originally written, 0 = trade on the open that completes the pattern
 
 symbols = ['=', '+', '-']

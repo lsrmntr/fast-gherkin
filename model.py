@@ -2,7 +2,7 @@
 from itertools import product
 
 d = 4
-cashint = 10000
+cashint = 25000
 ev_scale = 25   # trade fraction per unit of expected return: a 0.2% edge trades 5%
 slippage = 0.0005        # half-spread + slippage, each side (0.05%), an assumption
 sec_fee = 20.60 / 1e6    # SEC fee per dollar sold

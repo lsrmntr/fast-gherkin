@@ -36,7 +36,9 @@ def tick():
                 day = dates[k]
                 if day < state["start"] or day <= a["last"]:
                     continue
-                cash, stocks = model.step(k - model.lag, a["cash"], a["stocks"], Openbct, pno, spec, trained[t])
+                if model.caught_up(a["cash"], a["stocks"], Openbct[k], a["bench"]):
+                    a["ev_on"] = True      # stays on once reached
+                cash, stocks = model.step(k - model.lag, a["cash"], a["stocks"], Openbct, pno, spec, trained[t], a.get("ev_on", False))
                 q = stocks - a["stocks"]
                 if q > 1e-9:
                     a["cost"] += q * Openbct[k]

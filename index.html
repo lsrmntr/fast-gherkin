@@ -29,8 +29,15 @@ svg{width:100%;height:240px;overflow:visible}polyline{fill:none;vector-effect:no
 #ribbon i::after{content:"";position:absolute;left:0;right:0;height:var(--h);border-radius:2px}
 #ribbon .u::after{bottom:50%;background:var(--up);box-shadow:0 0 5px var(--up)}#ribbon .n::after{top:50%;background:var(--down);box-shadow:0 0 5px var(--down)}
 #sum{color:var(--dim);margin:0 0 8px}
+#clock{display:flex;align-items:center;gap:24px;margin:32px 0 0;flex-wrap:wrap}
+#clock svg{width:112px;height:112px;flex:none;transform:rotate(-90deg)}#clock circle{fill:none;stroke-width:3}
+#clock .ticks{stroke:var(--line);stroke-width:7;stroke-dasharray:1 24.13}#arc{stroke:var(--up);stroke-linecap:round;filter:drop-shadow(0 0 5px var(--up));transition:stroke-dashoffset 1s linear}
+#sec{fill:var(--down);filter:drop-shadow(0 0 6px var(--down));transform-origin:60px 60px;transition:transform .3s cubic-bezier(.3,1.6,.6,1)}
+#cd{font-size:clamp(30px,7vw,46px);font-weight:200;letter-spacing:.04em;line-height:1.2}#cl,#cw{color:var(--dim)}
 </style></head><body><main>
 <header><b>Mock Trading with Probability based Patterns</b><span><span class="dot"></span>Paper account, no real money. <span id="when"></span></span></header>
+<section id="clock" aria-label="Market clock"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ticks" cx="60" cy="60" r="48"/><circle id="arc" cx="60" cy="60" r="56" pathLength="100" stroke-dasharray="100"/><circle id="sec" cx="98" cy="60" r="3.5" style="fill:var(--down)"/></svg>
+<div><div id="cl"></div><div id="cd" role="timer">--:--:--</div><div id="cw"></div></div></section>
 <p id="eq">$0.00</p><p id="pnl"></p><p id="err" class="down" role="alert"></p>
 <svg id="chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Account value against buy and hold"></svg><p id="key" style="color:var(--dim)"></p>
 <dl id="m"></dl>
@@ -67,5 +74,20 @@ const L=d.trades.filter(t=>t.ticker===pick),amt=t=>t.qty*t.price,max=Math.max(..
 $('ribbon').innerHTML=[...L].reverse().map(t=>`<i class="${t.side==='Buy'?'u':'n'}" style="--h:${Math.max(amt(t)/max*50,3)}%" title="${t.date} ${t.side} ${usd(amt(t))}"></i>`).join('');
 $('sum').textContent=L.length?`${L.length} trades, oldest to newest. Above the middle: bought ${usd(total('Buy'))}. Below: sold ${usd(total('Sell'))}.`:'No trades yet for '+pick+'.';
 $('tr').innerHTML=table(['Date','Side','Shares','Price','Amount'],L.map(t=>[t.date,`<span class="${t.side==='Buy'?'up':'down'}">${t.side}</span>`,t.qty.toFixed(4),usd(t.price),usd(amt(t))]))}
+// US market clock (NYSE calendar, holidays listed to the end of 2027)
+const HOL='2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24'.split(' ');
+const EARLY=['2027-11-26'],NY=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const wall=t=>Object.fromEntries(NY.formatToParts(t).map(p=>[p.type,+p.value]));
+function at(day,h,m){const u=day+(h*60+m)*6e4,p=wall(u);return u-(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-u)}
+function sessions(now){const p=wall(now),today=Date.UTC(p.year,p.month-1,p.day),out=[];
+for(let k=-7;k<=10;k++){const day=today+k*864e5,d=new Date(day),id=d.toISOString().slice(0,10);
+if(d.getUTCDay()%6&&!HOL.includes(id))out.push([at(day,9,30),EARLY.includes(id)?at(day,13,0):at(day,16,0)])}return out}
+function clock(){const now=Date.now(),S=sessions(now),i=S.findIndex(x=>x[1]>now),[open,close]=S[i],live=now>=open;
+const from=live?open:S[i-1][1],to=live?close:open,left=Math.max(0,Math.round((to-now)/1000)),two=n=>String(n).padStart(2,'0'),days=Math.floor(left/86400);
+$('cl').textContent=live?'US market open, closes in':'Next US trading day starts in';
+$('cd').textContent=(days?days+'d ':'')+`${two(Math.floor(left/3600)%24)}:${two(Math.floor(left/60)%60)}:${two(left%60)}`;
+$('cw').textContent=new Date(to).toLocaleString(undefined,{weekday:'long',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+$('arc').style.strokeDashoffset=100-(now-from)/(to-from)*100;$('sec').style.transform=`rotate(${Math.floor(now/1000)*6}deg)`}
+clock();setInterval(clock,1000);
 refresh();setInterval(refresh,300000);
 </script></body></html>

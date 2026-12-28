@@ -30,7 +30,10 @@ svg{width:100%;height:240px;overflow:visible}polyline{fill:none;vector-effect:no
 <dl id="m"></dl>
 <h2>Positions, with the last seven days of each pattern</h2><div class="scroll"><table id="pos"></table></div>
 <h2>Trades</h2><div class="scroll"><table id="tr"></table></div>
-</main><script>
+<footer style="margin-top:56px;border-top:1px solid var(--line);padding-top:14px;color:var(--dim);font-size:13px;overflow-wrap:anywhere">
+Reference<br>[1] Original model notebook, Google Colab.
+<a style="color:var(--up)" href="https://colab.research.google.com/drive/1fY3BIepIfR15X_UPNPE4K3N68Vz0k8TV#scrollTo=kQADnjq03Pj3" target="_blank" rel="noopener">https://colab.research.google.com/drive/1fY3BIepIfR15X_UPNPE4K3N68Vz0k8TV</a>
+</footer></main><script>
 const $=id=>document.getElementById(id);
 const usd=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:v&&Math.abs(v)<1?4:2});
 const signed=v=>`<span class="${v<0?'down':'up'}">${v>0?'+':''}${usd(v)}</span>`;

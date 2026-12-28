@@ -92,7 +92,7 @@ if not state or (state["tickers"], state["start"]) != (cfg["tickers"], cfg["star
     state = new_state(cfg["tickers"], cfg["start"])
 
 tick()
-out = dict(metrics(), trades=state["trades"][-500:][::-1], error=error,
+out = dict(metrics(), trades=[x for t in state["tickers"] for x in [y for y in state["trades"] if y["ticker"] == t][-100:][::-1]], error=error,
            updated=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), state=state)
 json.dump(out, open("data.json", "w"), allow_nan=False)
 if error:

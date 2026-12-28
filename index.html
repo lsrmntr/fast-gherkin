@@ -23,13 +23,19 @@ svg{width:100%;height:240px;overflow:visible}polyline{fill:none;vector-effect:no
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-right:8px;box-shadow:0 0 8px var(--up);animation:pulse 2.4s infinite}
 @keyframes pulse{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font:inherit;color:var(--dim);background:none;border:1px solid var(--line);border-radius:20px;padding:4px 14px;cursor:pointer}
+.chips button[aria-pressed=true]{color:var(--ink);border-color:var(--up);box-shadow:0 0 10px color-mix(in srgb,var(--up) 45%,transparent)}
+#ribbon{display:flex;gap:2px;height:90px;margin:18px 0 4px}#ribbon i{flex:1;position:relative;animation:rise .5s ease-out both}
+#ribbon i::after{content:"";position:absolute;left:0;right:0;height:var(--h);border-radius:2px}
+#ribbon .u::after{bottom:50%;background:var(--up);box-shadow:0 0 5px var(--up)}#ribbon .n::after{top:50%;background:var(--down);box-shadow:0 0 5px var(--down)}
+#sum{color:var(--dim);margin:0 0 8px}
 </style></head><body><main>
 <header><b>Mock Trading with Probability based Patterns</b><span><span class="dot"></span>Paper account, no real money. <span id="when"></span></span></header>
 <p id="eq">$0.00</p><p id="pnl"></p><p id="err" class="down" role="alert"></p>
 <svg id="chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Account value against buy and hold"></svg><p id="key" style="color:var(--dim)"></p>
 <dl id="m"></dl>
 <h2>Positions, with the last seven days of each pattern</h2><div class="scroll"><table id="pos"></table></div>
-<h2>Trades</h2><div class="scroll"><table id="tr"></table></div>
+<h2>Trades, last 100 for each stock</h2><div class="chips" id="chips"></div><div id="ribbon"></div><p id="sum"></p><div class="scroll"><table id="tr"></table></div>
 <footer style="margin-top:56px;border-top:1px solid var(--line);padding-top:14px;color:var(--dim);font-size:13px;overflow-wrap:anywhere">
 Reference<br>[1] Original model notebook, Google Colab.
 <a style="color:var(--up)" href="https://colab.research.google.com/drive/1fY3BIepIfR15X_UPNPE4K3N68Vz0k8TV#scrollTo=kQADnjq03Pj3" target="_blank" rel="noopener">https://colab.research.google.com/drive/1fY3BIepIfR15X_UPNPE4K3N68Vz0k8TV</a>
@@ -51,6 +57,15 @@ const line=(k,cls)=>`<polyline class="${cls}" points="${c.map((x,i)=>`${i/(c.len
 const y=96-(start-lo)/(hi-lo||1)*92;$('chart').innerHTML=c.length>1?`<polyline class="base" points="0,${y} 100,${y}"/>`+line(2,'hold')+line(1,'model'):'';
 $('key').textContent=c.length>1?`${c[0][0]} to ${c.at(-1)[0]}, ${usd(lo)} to ${usd(hi)}. Bright line: model. Faint line: buy and hold. Dashed line: starting ${usd(start)}.`:'The curve appears after two trading days.';
 $('pos').innerHTML=table(['Ticker','Pattern','Price','Shares','Value','PnL'],Object.entries(d.accounts).filter(([,a])=>a.price).map(([t,a])=>[t,`<span class="tape" role="img" aria-label="${a.tape}">${[...a.tape].map((x,i)=>`<i class="${x=='+'?'u':x=='-'?'n':''}" style="animation-delay:${i*80}ms"></i>`).join('')}</span>`,usd(a.price),a.stocks.toFixed(4),usd(a.stocks*a.price),signed(a.stocks*a.price-a.cost+a.realised)]));
-$('tr').innerHTML=table(['Date','Ticker','Side','Shares','Price','Amount'],d.trades.map(t=>[t.date,t.ticker,`<span class="${t.side=='Buy'?'up':'down'}">${t.side}</span>`,t.qty.toFixed(6),usd(t.price),usd(t.qty*t.price)]))}
+trades(d)}
+let pick;
+function trades(d){
+const names=Object.keys(d.accounts);if(!names.includes(pick))pick=names[0];
+$('chips').innerHTML=names.map(t=>`<button aria-pressed="${t===pick}" data-t="${t}">${t}</button>`).join('');
+$('chips').onclick=e=>{const t=e.target.dataset.t;if(t){pick=t;trades(d)}};
+const L=d.trades.filter(t=>t.ticker===pick),amt=t=>t.qty*t.price,max=Math.max(...L.map(amt),1e-9),total=s=>L.filter(t=>t.side===s).reduce((a,t)=>a+amt(t),0);
+$('ribbon').innerHTML=[...L].reverse().map(t=>`<i class="${t.side==='Buy'?'u':'n'}" style="--h:${Math.max(amt(t)/max*50,3)}%" title="${t.date} ${t.side} ${usd(amt(t))}"></i>`).join('');
+$('sum').textContent=L.length?`${L.length} trades, oldest to newest. Above the middle: bought ${usd(total('Buy'))}. Below: sold ${usd(total('Sell'))}.`:'No trades yet for '+pick+'.';
+$('tr').innerHTML=table(['Date','Side','Shares','Price','Amount'],L.map(t=>[t.date,`<span class="${t.side==='Buy'?'up':'down'}">${t.side}</span>`,t.qty.toFixed(4),usd(t.price),usd(amt(t))]))}
 refresh();setInterval(refresh,300000);
 </script></body></html>
